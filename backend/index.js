@@ -10,7 +10,6 @@ dotenv.config();
 const app = express()
 
 const PORT = 9595;
-
 app.use(express.json())
 app.use(express.urlencoded({extended : true}))
 app.use(cookieParser())

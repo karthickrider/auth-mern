@@ -1,6 +1,7 @@
 import { UserModule } from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import { generateTokenAndSetCookie } from "../utils/generateTokenAndSetCookie.js";
+import transporter from "../config/nodemailer.js";
 
 export const Signup = async (req, res) => {
   const { email, password, name } = req.body;
@@ -10,7 +11,7 @@ export const Signup = async (req, res) => {
     }
     const userAlreadyExist = await UserModule.findOne({ email });
     if (userAlreadyExist) {
-      res.status(400).json({ status: false, message: "User already exist!" });
+      return res.status(400).json({ status: false, message: "User already exist!" });
     }
     const hashedPassword = await bcrypt.hash(password, 10);
     const verificationToken = Math.floor(
@@ -31,13 +32,24 @@ export const Signup = async (req, res) => {
 
     generateTokenAndSetCookie(res, user._id);
 
+    // sending verificaiton email using nodemialer
+
+    const mailOptions = {
+      from : process.env.SENDER_EMAIL,
+      to : email,
+      subject : "Welcome to MERN",
+      text : `Welcome to the MERN stack auth application. Your application has been created with the mail id : ${email}`
+    }
+
+    await transporter.sendMail(mailOptions)
+
     res.status(201).json({
       success: true,
       message: "User created successfully",
-      data: {
-        ...user._doc,
-        password: undefined,
-      },
+      // data: {
+      //   ...user._doc,
+      //   password: undefined,
+      // },
     });
   } catch (error) {
     res.status(400).json({ message: error.message });
